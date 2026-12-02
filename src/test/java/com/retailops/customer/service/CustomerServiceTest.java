@@ -10,9 +10,11 @@ import com.retailops.customer.repository.CustomerRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +27,9 @@ class CustomerServiceTest {
 
     @Mock
     private CustomerRepository customerRepository;
+
+    @Mock
+    private PasswordEncoder passwordEncoder;
 
     @InjectMocks
     private CustomerService customerService;
@@ -43,6 +48,7 @@ class CustomerServiceTest {
         request = new CreateCustomerRequest();
         request.setName("John");
         request.setEmail("john@gmail.com");
+        request.setPassword("John@123");
         request.setPhone("9876543210");
     }
 
@@ -50,6 +56,9 @@ class CustomerServiceTest {
     void createCustomerSuccessfully() {
         when(customerRepository.existsByEmail(request.getEmail()))
                 .thenReturn(false);
+
+        when(passwordEncoder.encode("John@123"))
+                .thenReturn("hashed-password");
 
         when(customerRepository.save(any(Customer.class)))
                 .thenReturn(customer);
@@ -61,8 +70,16 @@ class CustomerServiceTest {
         assertEquals("John", response.getName());
         assertEquals("john@gmail.com", response.getEmail());
 
-        verify(customerRepository).save(any(Customer.class));
+        ArgumentCaptor<Customer> captor =
+                ArgumentCaptor.forClass(Customer.class);
+
+        verify(customerRepository).save(captor.capture());
+
+        assertEquals("hashed-password", captor.getValue().getPassword());
+        verify(passwordEncoder).encode("John@123");
     }
+
+
 
     @Test
     void createCustomerWithDuplicateEmailThrowsException() {
@@ -167,5 +184,7 @@ class CustomerServiceTest {
 
         verify(customerRepository, never()).delete(any(Customer.class));
     }
+
+
 }
 

@@ -17,4 +17,7 @@ public class CreateCustomerRequest {
     private String email;
 
     private String phone;
+
+    @NotBlank(message = "Customer password is required")
+    private String password;
 }

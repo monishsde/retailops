@@ -2,6 +2,7 @@ package com.retailops.customer.service;
 
 import com.retailops.customer.repository.CustomerRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import com.retailops.customer.dto.CreateCustomerRequest;
@@ -19,6 +20,8 @@ public class CustomerService {
 
     private final CustomerRepository customerRepository;
 
+    private final PasswordEncoder passwordEncoder;
+
     public CustomerResponse createCustomer(CreateCustomerRequest request) {
 
         // Check whether email already exists
@@ -32,6 +35,7 @@ public class CustomerService {
         Customer customer = new Customer();
         customer.setName(request.getName());
         customer.setEmail(request.getEmail());
+        customer.setPassword(passwordEncoder.encode(request.getPassword()));
         customer.setPhone(request.getPhone());
 
         // Save customer in database
