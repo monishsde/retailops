@@ -3,6 +3,7 @@ package com.retailops.product.controller;
 import com.retailops.common.dto.ErrorResponse;
 import com.retailops.product.dto.CreateProductRequest;
 import com.retailops.product.dto.ProductResponse;
+import com.retailops.product.dto.UpdateStockRequest;
 import com.retailops.product.service.ProductService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -230,6 +231,30 @@ public class ProductController {
         );
 
         return productService.searchProductsBySku(sku, pageable);
+    }
+
+    // Check available stock
+    @GetMapping("/{id}/inventory")
+    public ProductResponse getInventory(@PathVariable Long id) {
+        return productService.getProductById(id);
+    }
+
+    // Add stock
+    @PatchMapping("/{id}/inventory/add")
+    public ProductResponse addStock(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStockRequest request) {
+
+        return productService.addStock(id, request.getQuantity());
+    }
+
+    // Reduce stock
+    @PatchMapping("/{id}/inventory/reduce")
+    public ProductResponse reduceStock(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateStockRequest request) {
+
+        return productService.reduceStock(id, request.getQuantity());
     }
 
 

@@ -2,6 +2,7 @@ package com.retailops.product.service;
 
 
 import com.retailops.common.exception.DuplicateSkuException;
+import com.retailops.common.exception.InsufficientStockException;
 import com.retailops.common.exception.ProductNotFoundException;
 import com.retailops.product.dto.CreateProductRequest;
 import com.retailops.product.dto.ProductResponse;
@@ -161,5 +162,55 @@ public class ProductService {
 
                     return response;
                 });
+    }
+
+    public ProductResponse addStock(Long id, Integer quantity) {
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(
+                        "Product not found with id: " + id
+                ));
+
+        product.setQuantity(product.getQuantity() + quantity);
+
+        Product updatedProduct = productRepository.save(product);
+
+        ProductResponse response = new ProductResponse();
+
+        response.setId(updatedProduct.getId());
+        response.setName(updatedProduct.getName());
+        response.setSku(updatedProduct.getSku());
+        response.setPrice(updatedProduct.getPrice());
+        response.setQuantity(updatedProduct.getQuantity());
+
+        return response;
+    }
+
+    public ProductResponse reduceStock(Long id, Integer quantity) {
+
+        Product product = productRepository.findById(id)
+                .orElseThrow(() -> new ProductNotFoundException(
+                        "Product not found with id: " + id
+                ));
+
+        if (product.getQuantity() < quantity) {
+            throw new InsufficientStockException(
+                    "Insufficient stock available"
+            );
+        }
+
+        product.setQuantity(product.getQuantity() - quantity);
+
+        Product updatedProduct = productRepository.save(product);
+
+        ProductResponse response = new ProductResponse();
+
+        response.setId(updatedProduct.getId());
+        response.setName(updatedProduct.getName());
+        response.setSku(updatedProduct.getSku());
+        response.setPrice(updatedProduct.getPrice());
+        response.setQuantity(updatedProduct.getQuantity());
+
+        return response;
     }
 }

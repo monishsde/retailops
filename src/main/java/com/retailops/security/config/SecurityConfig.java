@@ -51,6 +51,10 @@ public class SecurityConfig {
                                 "/api/v1/auth/login"
                         ).permitAll()
                         .requestMatchers("/api/v1/admin/**").hasRole("ADMIN")
+
+                        .requestMatchers("/api/v1/products/**")
+                        .hasAnyRole("CUSTOMER", "ADMIN")
+
                         .anyRequest().hasRole("CUSTOMER")
                 )
                 .addFilterBefore(
