@@ -12,6 +12,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
+import org.springframework.transaction.annotation.Transactional;
+
 import java.util.List;
 import java.util.Optional;
 
@@ -164,9 +166,11 @@ public class ProductService {
                 });
     }
 
+
+    @Transactional
     public ProductResponse addStock(Long id, Integer quantity) {
 
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
@@ -186,9 +190,10 @@ public class ProductService {
         return response;
     }
 
+    @Transactional
     public ProductResponse reduceStock(Long id, Integer quantity) {
 
-        Product product = productRepository.findById(id)
+        Product product = productRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
