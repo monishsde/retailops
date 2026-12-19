@@ -8,6 +8,8 @@ import com.retailops.product.dto.CreateProductRequest;
 import com.retailops.product.dto.ProductResponse;
 import com.retailops.product.entity.Product;
 import com.retailops.product.repository.ProductRepository;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -71,9 +73,12 @@ public class ProductService {
                 });
     }
 
+
+    @Cacheable(value = "products", key = "#id")
     public ProductResponse getProductById(Long id) {
 
         Product product = productRepository.findById(id)
+                .filter(Product::getActive)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
@@ -89,9 +94,11 @@ public class ProductService {
         return response;
     }
 
+    @CacheEvict(value = "products", key = "#id")
     public ProductResponse updateProduct(Long id, CreateProductRequest request) {
 
         Product existingProduct = productRepository.findById(id)
+                .filter(Product::getActive)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
@@ -120,6 +127,7 @@ public class ProductService {
         return response;
     }
 
+    @CacheEvict(value = "products", key = "#id")
     public void deleteProduct(Long id) {
 
         Product product = productRepository.findById(id)
@@ -127,7 +135,9 @@ public class ProductService {
                         "Product not found with id: " + id
                 ));
 
-        productRepository.deleteById(id);
+
+        product.setActive(false);
+        productRepository.save(product);
     }
 
     public Page<ProductResponse> searchProductsByName(
@@ -168,12 +178,19 @@ public class ProductService {
 
 
     @Transactional
+    @CacheEvict(value = "products", key = "#id")
     public ProductResponse addStock(Long id, Integer quantity) {
 
         Product product = productRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
+
+        if (!product.getActive()) {
+            throw new ProductNotFoundException(
+                    "Product is not available: " + product.getName()
+            );
+        }
 
         product.setQuantity(product.getQuantity() + quantity);
 
@@ -191,12 +208,19 @@ public class ProductService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", key = "#id")
     public ProductResponse reduceStock(Long id, Integer quantity) {
 
         Product product = productRepository.findByIdWithLock(id)
                 .orElseThrow(() -> new ProductNotFoundException(
                         "Product not found with id: " + id
                 ));
+
+        if (!product.getActive()) {
+            throw new ProductNotFoundException(
+                    "Product is not available: " + product.getName()
+            );
+        }
 
         if (product.getQuantity() < quantity) {
             throw new InsufficientStockException(

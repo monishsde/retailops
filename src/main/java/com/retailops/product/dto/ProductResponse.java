@@ -4,11 +4,15 @@ package com.retailops.product.dto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Getter;
 import lombok.Setter;
+
+import java.io.Serializable;
 import java.math.BigDecimal;
 
 @Getter
 @Setter
-public class ProductResponse {
+public class ProductResponse implements Serializable {
+
+    private static final long serialVersionUID = 1L;
 
     @Schema(
             description = "Unique database-generated product ID",

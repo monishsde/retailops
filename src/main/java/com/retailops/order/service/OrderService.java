@@ -13,6 +13,7 @@ import com.retailops.customer.exception.CustomerNotFoundException;
 import com.retailops.order.dto.PlaceOrderRequest;
 import com.retailops.order.dto.OrderResponse;
 import com.retailops.order.entity.Order;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class OrderService {
     private final ProductRepository productRepository;
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public OrderResponse placeOrder(
             PlaceOrderRequest request,
             String customerEmail) {
@@ -59,6 +61,12 @@ public class OrderService {
             ).orElseThrow(() -> new ProductNotFoundException(
                     "Product not found with id: " + itemRequest.getProductId()
             ));
+
+            if (!product.getActive()) {
+                throw new ProductNotFoundException(
+                        "Product is not available: " + product.getName()
+                );
+            }
 
             if (product.getQuantity() < itemRequest.getQuantity()) {
                 throw new InsufficientStockException(
@@ -154,6 +162,7 @@ public class OrderService {
     }
 
     @Transactional
+    @CacheEvict(value = "products", allEntries = true)
     public OrderResponse cancelOrder(Long orderId, String customerEmail) {
 
         // 1. Find the order
